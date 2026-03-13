@@ -9,6 +9,35 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.8.0] — 2026-03-13 — Phases 1–6: Full Implementation
+
+### Added
+- `AppController.xojo_code` — central state machine with 5-screen routing, diff-rendering via `XjCanvas.DiffRender`, key/tick/resize dispatch
+- `DBManager.xojo_code` — full `SQLiteDatabase` wrapper: `Open`, `Close`, `ListTables`, `TableRowCount`, `TableColumnCount`, `TableColumnInfo`, `QueryPage`, `EstimatedTableSizeBytes`, `DatabaseEncoding/PageCount/PageSize/FileName/FileSize`
+- `ThemeModule.xojo_code` — centralized `XjStyle` factory functions: `Accent`, `Selected`, `Error_`, `AltRow`, `TitleBar`, `Border`, `BorderFocused`, `PadRight`, `Truncate`
+- `DatabaseBrowserScreen.xojo_code` — scans `db/` folder for `.sqlite`/`.db`/`.sqlite3` files, split-panel layout with file list and welcome info
+- `TableListScreen.xojo_code` — table list with Name/Rows/Cols/Size stats, left schema panel showing column types from `PRAGMA table_info`
+- `TableDataScreen.xojo_code` — paginated row viewer (20 rows/page), `PgDn/PgUp/Home/End` navigation, left column panel
+- `ExportModule.xojo_code` — streaming SQL (500-row batch `INSERT OR IGNORE`), CSV (RFC 4180 quoting), and JSON (array-of-objects) export
+- `ExportScreen.xojo_code` — modal double-border overlay with Scope (Full DB / Current Table) and Format (SQL/CSV/JSON) selectors; date-stamped output filenames
+- `DataDictGenerator.xojo_code` — self-contained single-file HTML with inline CSS: sidebar nav, DB overview section, per-table column schema with PK badges
+- `DataDictScreen.xojo_code` — generation progress screen with deferred first-tick generation
+- `HelpScreen.xojo_code` — modal keybinding reference overlay
+- `analyze.sh` — project-local wrapper for Xojo IDE analysis workflow
+- All 70 XjTTYLib + app class entries added to `.xojo_project`
+
+### Fixed (compilation errors resolved)
+- `OnExit` renamed to `Leave` — `On` prefix triggers BASIC keyword parsing conflict
+- Removed standalone `//` comment between `#tag` blocks in `ThemeModule` (invalid in text format; must use `#tag Note`/`#tag EndNote`)
+- `loop` renamed to `eventLoop` — `loop` is a reserved word in Xojo
+- `TextOutputStream.Create` accepts 1 argument only; removed `TextEncoding.UTF8` arg; set `stream.Encoding = Encodings.UTF8` after creation
+- Delegate wiring changed from `New XjEventLoop.KeyPressHandler(AddressOf ...)` to `AddressOf method` directly
+- `rs.Column(integer)` changed to `rs.ColumnAt(integer)` for index-based RowSet column access
+- `mPageData() As String()` (array of arrays) flattened to `mPageData() As String` with `row * colCount + col` indexing
+- `FolderItem.ChildAt()` loop corrected from `1 To Count` to `0 To Count - 1` (0-based API)
+
+---
+
 ## [0.2.0] — 2026-03-13 — Phase 0: Planning & Scaffolding
 
 ### Added

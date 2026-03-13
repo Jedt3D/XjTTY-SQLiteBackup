@@ -12,7 +12,7 @@ Builds - */
 
 # Development artifacts
 errors.txt
-analyze.sh
+# analyze.sh — keep in repo
 *.skill
 .env
 ziqBWdba

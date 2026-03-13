@@ -49,56 +49,52 @@
 
 ### XjEventLoop (main loop)
 ```vb
-Var loop As New XjEventLoop(33)   // 33ms = ~30fps
-loop.AutoAlternateScreen = True   // fullscreen TUI
-loop.AutoHideCursor = True
-loop.SetOnKeyPress(AddressOf controller.HandleKey)
-loop.SetOnTick(AddressOf controller.HandleTick)
-loop.SetOnResize(AddressOf controller.HandleResize)
-loop.Run()  // blocks until Stop_() called
+Var eventLoop As New XjEventLoop(33)   // 33ms = ~30fps  (NOTE: "loop" is a reserved word)
+eventLoop.AutoAlternateScreen = True   // fullscreen TUI
+eventLoop.AutoHideCursor = True
+eventLoop.SetOnKeyPress(AddressOf controller.HandleKey)   // pass AddressOf directly
+eventLoop.SetOnTick(AddressOf controller.HandleTick)      // NOT New XjEventLoop.TickHandler(...)
+eventLoop.SetOnResize(AddressOf controller.HandleResize)
+eventLoop.Run()  // blocks until Stop_() called
 ```
 
 ### XjCanvas (rendering)
 ```vb
 Var canvas As New XjCanvas(w, h)
-canvas.DrawBox(x, y, w, h, borderStyle, style)
+canvas.DrawBox(x, y, w, h, borderStyle, style)    // borderStyle 0=unicode, 1=double
 canvas.WriteText(x, y, text, style)
-canvas.DiffRender(prevSnapshot)  // incremental update
-```
-
-### XjTable (tabular data)
-```vb
-Var t As New XjTable
-Var hdrs() As String = Array("Name", "Rows", "Cols", "Size")
-Call t.SetHeaders(hdrs)
-Var row() As String = Array("actor", "200", "4", "12 KB")
-t.AddRow(row)
+canvas.FillRegion(x, y, w, h, char, style)
+canvas.DiffRender(prevSnapshot)  // incremental terminal update
+canvas.Render()                  // full render (first frame)
+Var snap As XjCanvas = canvas.Snapshot  // save for next diff
 ```
 
 ### XjStyle (styling)
 ```vb
 Var s As New XjStyle
 s = s.SetFG(XjANSI.FG_CYAN).SetBold
+s = s.SetBG(XjANSI.BG_CYAN)
 ```
 
-### XjLayoutSolver
+### XjLayoutSolver (not used directly — screens use manual canvas layout)
 ```vb
-XjLayoutSolver.Solve(root.LayoutNode, termW, termH)
-root.Paint(canvas)
+XjLayoutSolver.Solve(root, termW, termH)
 ```
 
 ---
 
 ## Screen Pattern
 
-Every screen class implements this interface:
+Every screen class implements:
 ```vb
-Sub OnEnter()          // called when screen becomes active
-Sub OnExit()           // called when leaving
+Sub OnEnter()     // called when screen becomes active — load data here
+Sub Leave()       // called when leaving — cleanup (NOTE: NOT "OnExit" — reserved word)
 Sub Render(canvas As XjCanvas, w As Integer, h As Integer)
-Function HandleKey(key As XjKeyEvent) As Boolean  // True = consumed
-Sub HandleTick(n As Integer)
+Sub HandleKey(key As XjKeyEvent)
+Sub HandleTick(n As Integer)   // optional, only DataDictScreen uses it
 ```
+
+AppController calls `screen.Leave` on the old screen, then `screen.OnEnter` on the new screen.
 
 ---
 
@@ -115,6 +111,26 @@ PRAGMA table_info(tableName)     // columns: cid, name, type, notnull, dflt_valu
 PRAGMA page_count                // total pages
 PRAGMA page_size                 // bytes per page
 PRAGMA encoding                  // UTF-8 etc.
+PRAGMA index_list(tableName)     // indexes on a table
+```
+
+RowSet column access:
+```vb
+rs.Column("name").StringValue    // by name
+rs.ColumnAt(0).StringValue       // by 0-based index (NOT rs.Column(0) — that expects a String)
+```
+
+---
+
+## Export / File Output
+
+```vb
+Var fi As New FolderItem(outputPath, FolderItem.PathModes.Native)
+Var stream As TextOutputStream = TextOutputStream.Create(fi)   // 1 arg only
+If stream Is Nil Then Return False
+stream.Encoding = Encodings.UTF8   // set encoding AFTER Create, NOT as 2nd arg
+stream.WriteLine("...")
+stream.Close
 ```
 
 ---
@@ -125,39 +141,51 @@ PRAGMA encoding                  // UTF-8 etc.
 - Use `Var` not `Dim`
 - Screens are plain classes (not widgets), named with `Screen` suffix
 - Modules use `Module` suffix: `ExportModule`, `ThemeModule`
+- Private members prefixed `m`: `mController`, `mCursor`, `mScrollOffset`
 
 ---
 
 ## Development Workflow
 
-1. Make changes in Xojo IDE
-2. Test with `xojo-run` skill
-3. At each phase milestone: run `/sccs` to summarize, update CHANGELOG.md, and commit
-4. Update this `CLAUDE.md` when discovering new patterns or gotchas
-5. Update `xojo` skill when finding new Xojo Console-specific knowledge
+1. Edit `.xojo_code` files directly or via Xojo IDE
+2. Run `./analyze.sh` to trigger Xojo analysis; copy errors from Issues panel; run `./analyze.sh save`
+3. Read `errors.txt` and fix; repeat until clean
+4. At each phase milestone: run `/sccs` to summarize, update CHANGELOG.md, and commit
 
 ---
 
-## Known Gotchas
+## Known Xojo Gotchas (Console App specific)
 
-- Xojo does not support real subdirectories in projects — all `.xojo_code` files live at project root. Use IDE "groups" for visual organization.
-- `String.Middle()` is 0-based; never use legacy `Mid()`
-- `String.IndexOf()` returns -1 for not-found (not 0)
-- `App.DoEvents(ms)` is required in loops to yield CPU; use instead of `Thread.Sleep`
-- `SQLiteDatabase` path must use `FolderItem.NativePath` not URL strings
-- Console apps have no UI thread — all rendering happens in the event loop tick
+| Problem | Fix |
+|---------|-----|
+| `loop` is a reserved word | Use `eventLoop` or `mLoop` instead |
+| `OnExit` causes syntax error | `On` triggers BASIC keyword parsing — use `Leave` instead |
+| Standalone `//` comment between `#tag` blocks | Invalid in text format — use `#tag Note`/`#tag EndNote` |
+| `TextOutputStream.Create(fi, encoding)` | Only 1 arg allowed; set `stream.Encoding = Encodings.UTF8` separately |
+| `rs.Column(0)` expects String | Use `rs.ColumnAt(0)` for integer index |
+| `mArr() As String()` (array of arrays) | Not supported as property type — flatten to 1D: `mArr() As String`, index as `row * colCount + col` |
+| `FolderItem.ChildAt(i)` loop | 0-based: use `For i = 0 To folder.Count - 1`, NOT `1 To Count` |
+| Delegate wiring | Use `AddressOf method` directly — NOT `New XjEventLoop.KeyPressHandler(AddressOf ...)` |
+| `String.Middle()` vs `Mid()` | Always use `Middle(index)` (0-based); never use legacy `Mid()` (1-based) |
+| `String.IndexOf()` | Returns -1 for not-found (not 0 like legacy `InStr`) |
+| `App.DoEvents(ms)` | Required in long loops to yield CPU; do NOT use `Thread.Sleep` |
 
 ---
 
 ## Current Status
 
-**Phase 0 — COMPLETE** (2026-03-13)
-- Full project proposal written with TUI wireframes and architecture design
-- 7-phase development plan created
-- CLAUDE.md, CHANGELOG.md initialized
-- Next: Phase 1 — Foundation & DB Layer
+**Phase 0 — COMPLETE** (2026-03-13): Proposal, planning docs, CLAUDE.md, CHANGELOG.md
 
-**Phase 1 — TODO:** App skeleton, XjEventLoop, DBManager, SQLiteDatabase integration
+**Phases 1–6 — COMPLETE** (2026-03-13):
+- Phase 1: App entry point, XjEventLoop wiring, DBManager (SQLite wrapper)
+- Phase 2: AppController state machine, DatabaseBrowserScreen, ThemeModule
+- Phase 3: TableListScreen (table stats + schema panel), TableDataScreen (paginated data)
+- Phase 4: ExportModule (SQL/CSV/JSON streaming), ExportScreen (modal overlay)
+- Phase 5: DataDictGenerator (self-contained HTML), DataDictScreen (progress view)
+- Phase 6: HelpScreen, ThemeModule color constants, error handling throughout
+- All compilation errors resolved and app runs
+
+**Phase 7 — TODO:** README.md, v1.0.0 tag
 
 See `DEVELOPMENT_PLAN.md` for phase-by-phase task list.
 See `CHANGELOG.md` for milestone history.
