@@ -1,0 +1,35 @@
+# Xojo build output
+Builds/
+Builds - */
+*.debug/
+
+# Xojo IDE user files
+*.xojo_user
+*.xojo_uistate
+
+# macOS
+.DS_Store
+
+# Development artifacts
+errors.txt
+analyze.sh
+*.skill
+.env
+ziqBWdba
+
+# Database (exclude data dir from version control; keep structure via .gitkeep)
+data/*.sqlite
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Claude Code
+.claude/
+
+# Build outputs
+developer-guide/dist/
