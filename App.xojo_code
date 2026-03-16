@@ -9,8 +9,8 @@ Inherits ConsoleApplication
 		  Var w As Integer = 0
 		  Var h As Integer = 0
 		  XjTerminal.GetSize(w, h)
-		  If w < 80 Or h < 24 Then
-		    Print("Terminal too small. Minimum 80x24 required (current: " + Str(w) + "x" + Str(h) + ")")
+		  If w < 100 Or h < 30 Then
+		    Print("Terminal too small. Minimum 100x30 required (current: " + Str(w) + "x" + Str(h) + ")")
 		    Return 1
 		  End If
 

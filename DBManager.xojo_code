@@ -268,8 +268,8 @@ Protected Class DBManager
 	#tag Method, Flags = &h21
 		Private Function FormatSize(bytes As Integer) As String
 		  If bytes < 1024 Then Return Str(bytes) + " B"
-		  If bytes < 1024 * 1024 Then Return Str(bytes / 1024) + " KB"
-		  Return Str(bytes / (1024 * 1024)) + " MB"
+		  If bytes < 1024 * 1024 Then Return Format(bytes / 1024, "0.00") + " KB"
+		  Return Format(bytes / (1024 * 1024), "0.00") + " MB"
 		End Function
 	#tag EndMethod
 

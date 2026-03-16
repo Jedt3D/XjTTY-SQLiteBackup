@@ -47,44 +47,45 @@ Protected Class TableListScreen
 		Sub Render(canvas As XjCanvas, w As Integer, h As Integer)
 		  Var db As DBManager = mController.DB
 
-		  // Title bar
-		  canvas.FillRegion(0, 0, w, 1, " ", ThemeModule.TitleBar)
+		  // Title bar (2 rows)
 		  Var dbName As String = db.DatabaseFileName
-		  Var title As String = " XjTTY SQLite Backup  " + Chr(&h00BB) + " " + dbName
-		  canvas.WriteText(0, 0, ThemeModule.PadRight(title, w), ThemeModule.TitleBar)
+		  canvas.FillRegion(0, 0, w, 2, " ", ThemeModule.TitleBar)
+		  canvas.WriteText(0, 0, ThemeModule.PadRight(" XjTTY SQLite Backup  " + ThemeModule.kVersion, w), ThemeModule.TitleBar)
+		  canvas.WriteText(0, 1, ThemeModule.PadRight(" Browse Databases  " + Chr(&h00BB) + "  " + dbName, w), ThemeModule.TitleBarBreadcrumb)
 
-		  Var mainH As Integer = h - 3
-		  Var leftW As Integer = 26
+		  // Main area height: minus title(2), info(1), hint(1)
+		  Var mainH As Integer = h - 4
 
-		  // Schema panel (left)
-		  canvas.DrawBox(0, 1, leftW, mainH, ThemeModule.Border, 0)
-		  canvas.WriteText(2, 1, " Schema ", ThemeModule.AccentBold)
+		  // Tables panel (LEFT, 60%) | Schema panel (RIGHT, 40%)
+		  Var tablesW As Integer = (w * 60) / 100
+		  Var schemaW As Integer = w - tablesW
 
-		  If mCursor >= 0 And mCursor < mTableNames.Count Then
-		    RenderSchemaPanel(canvas, mTableNames(mCursor), leftW, mainH)
-		  End If
+		  canvas.DrawBox(0, 2, tablesW, mainH, ThemeModule.BorderFocused, 0)
+		  canvas.WriteText(2, 2, " Tables ", ThemeModule.AccentBold)
 
-		  // Tables panel (right)
-		  Var rpX As Integer = leftW
-		  Var rpW As Integer = w - leftW
-		  canvas.DrawBox(rpX, 1, rpW, mainH, ThemeModule.BorderFocused, 0)
-		  canvas.WriteText(rpX + 2, 1, " Tables ", ThemeModule.AccentBold)
-
-		  // Column headers
-		  Var hdrY As Integer = 2
-		  Var col1 As Integer = rpX + 1
-		  Var nameW As Integer = rpW - 22
+		  // Column widths: 1-char gap between each fixed column
+		  // Layout: Name | 1sp | Rows(15) | 1sp | Cols(4) | 1sp | Size(8)
+		  Const kRowsW As Integer = 15
+		  Const kColsW As Integer = 4
+		  Const kSizeW As Integer = 8
+		  Const kGap  As Integer = 1
+		  Var hdrY As Integer = 3
+		  Var col1 As Integer = 1
+		  Var nameW As Integer = tablesW - 2 - kGap - kRowsW - kGap - kColsW - kGap - kSizeW
 		  If nameW < 10 Then nameW = 10
+		  Var xRows As Integer = col1 + nameW + kGap
+		  Var xCols As Integer = xRows + kRowsW + kGap
+		  Var xSize As Integer = xCols + kColsW + kGap
 		  canvas.WriteText(col1, hdrY, ThemeModule.PadRight("Name", nameW), ThemeModule.Header)
-		  canvas.WriteText(col1 + nameW, hdrY, ThemeModule.PadRight("Rows", 8), ThemeModule.Header)
-		  canvas.WriteText(col1 + nameW + 8, hdrY, ThemeModule.PadRight("Cols", 5), ThemeModule.Header)
-		  canvas.WriteText(col1 + nameW + 13, hdrY, "Size", ThemeModule.Header)
+		  canvas.WriteText(xRows, hdrY, ThemeModule.PadRight("Rows", kRowsW), ThemeModule.Header)
+		  canvas.WriteText(xCols, hdrY, ThemeModule.PadRight("Cols", kColsW), ThemeModule.Header)
+		  canvas.WriteText(xSize, hdrY, ThemeModule.PadRight("Size", kSizeW), ThemeModule.Header)
 
 		  // Separator line
-		  canvas.FillRegion(col1, hdrY + 1, rpW - 2, 1, Chr(&h2500), ThemeModule.Muted)
+		  canvas.FillRegion(col1, hdrY + 1, tablesW - 2, 1, Chr(&h2500), ThemeModule.Muted)
 
 		  // Table rows
-		  Var visH As Integer = mainH - 4  // room for header+separator+borders
+		  Var visH As Integer = mainH - 4
 		  For i As Integer = 0 To mTableNames.Count - 1
 		    Var rowOffset As Integer = i - mScrollOffset
 		    If rowOffset < 0 Then Continue
@@ -95,7 +96,7 @@ Protected Class TableListScreen
 
 		    If i = mCursor Then
 		      rowStyle = ThemeModule.Selected
-		      canvas.FillRegion(col1, y, rpW - 2, 1, " ", rowStyle)
+		      canvas.FillRegion(col1, y, tablesW - 2, 1, " ", rowStyle)
 		    ElseIf i Mod 2 = 1 Then
 		      rowStyle = ThemeModule.AltRow
 		    Else
@@ -108,10 +109,19 @@ Protected Class TableListScreen
 		    Var sizeStr As String = mTableSizes(i)
 
 		    canvas.WriteText(col1, y, ThemeModule.PadRight(nameStr, nameW), rowStyle)
-		    canvas.WriteText(col1 + nameW, y, ThemeModule.PadRight(rowsStr, 8), rowStyle)
-		    canvas.WriteText(col1 + nameW + 8, y, ThemeModule.PadRight(colsStr, 5), rowStyle)
-		    canvas.WriteText(col1 + nameW + 13, y, ThemeModule.Truncate(sizeStr, 8), rowStyle)
+		    canvas.WriteText(xRows, y, ThemeModule.PadRight(rowsStr, kRowsW), rowStyle)
+		    canvas.WriteText(xCols, y, ThemeModule.PadRight(colsStr, kColsW), rowStyle)
+		    canvas.WriteText(xSize, y, ThemeModule.Truncate(sizeStr, kSizeW), rowStyle)
 		  Next
+
+		  // Schema panel (RIGHT)
+		  Var schemaX As Integer = tablesW
+		  canvas.DrawBox(schemaX, 2, schemaW, mainH, ThemeModule.Border, 0)
+		  canvas.WriteText(schemaX + 2, 2, " Schema ", ThemeModule.AccentBold)
+
+		  If mCursor >= 0 And mCursor < mTableNames.Count Then
+		    RenderSchemaPanel(canvas, mTableNames(mCursor), schemaX, schemaW, mainH)
+		  End If
 
 		  // Info bar
 		  Var infoText As String = " " + db.DatabaseFileName + "  |  " + Str(mTableNames.Count) + " tables  |  " + db.DatabaseFileSize + "  |  " + db.DatabaseEncoding
@@ -126,7 +136,7 @@ Protected Class TableListScreen
 	#tag EndMethod
 
 	#tag Method, Flags = &h21
-		Private Sub RenderSchemaPanel(canvas As XjCanvas, tableName As String, panelW As Integer, panelH As Integer)
+		Private Sub RenderSchemaPanel(canvas As XjCanvas, tableName As String, panelX As Integer, panelW As Integer, panelH As Integer)
 		  Var db As DBManager = mController.DB
 		  If Not db.IsOpen Then Return
 
@@ -134,10 +144,10 @@ Protected Class TableListScreen
 		  If rs Is Nil Then Return
 
 		  Var maxW As Integer = panelW - 4
-		  Var row As Integer = 2
+		  Var row As Integer = 3  // first interior row (box border is at y=2)
 		  Var maxRow As Integer = panelH - 3
 
-		  canvas.WriteText(2, row, ThemeModule.Truncate(tableName, maxW), ThemeModule.AccentBold)
+		  canvas.WriteText(panelX + 2, row, ThemeModule.Truncate(tableName, maxW), ThemeModule.AccentBold)
 		  row = row + 1
 
 		  While Not rs.AfterLastRow And row < maxRow
@@ -148,11 +158,11 @@ Protected Class TableListScreen
 		    Var prefix As String = "  "
 		    If isPK Then prefix = Chr(&h25CF) + " "
 
-		    Var line As String = prefix + ThemeModule.Truncate(colName, 10)
+		    Var line As String = prefix + ThemeModule.Truncate(colName, panelW - 12)
 		    Var typeStr As String = ThemeModule.Truncate(colType, 8)
 
-		    canvas.WriteText(1, row, ThemeModule.PadRight(line, panelW - 2 - typeStr.Length - 1), ThemeModule.Normal)
-		    canvas.WriteText(panelW - typeStr.Length - 1, row, typeStr, ThemeModule.Muted)
+		    canvas.WriteText(panelX + 1, row, ThemeModule.PadRight(line, panelW - 2 - typeStr.Length - 1), ThemeModule.Normal)
+		    canvas.WriteText(panelX + panelW - typeStr.Length - 1, row, typeStr, ThemeModule.Muted)
 
 		    row = row + 1
 		    rs.MoveToNextRow
@@ -162,8 +172,7 @@ Protected Class TableListScreen
 		  // Indexes count
 		  If row < maxRow Then
 		    Var idxCount As Integer = db.TableIndexCount(tableName)
-		    canvas.WriteText(2, row, "Idx: " + Str(idxCount), ThemeModule.Muted)
-		    row = row + 1
+		    canvas.WriteText(panelX + 2, row, "Idx: " + Str(idxCount), ThemeModule.Muted)
 		  End If
 		End Sub
 	#tag EndMethod

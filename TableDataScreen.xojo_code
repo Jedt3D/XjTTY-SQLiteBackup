@@ -93,45 +93,48 @@ Protected Class TableDataScreen
 
 	#tag Method, Flags = &h0
 		Sub Render(canvas As XjCanvas, w As Integer, h As Integer)
-		  // Title bar
-		  canvas.FillRegion(0, 0, w, 1, " ", ThemeModule.TitleBar)
+		  // Title bar (2 rows)
 		  Var db As DBManager = mController.DB
-		  Var title As String = " XjTTY SQLite Backup  " + Chr(&h00BB) + " " + db.DatabaseFileName + "  " + Chr(&h00BB) + "  " + mTableName
-		  canvas.WriteText(0, 0, ThemeModule.PadRight(title, w), ThemeModule.TitleBar)
+		  canvas.FillRegion(0, 0, w, 2, " ", ThemeModule.TitleBar)
+		  canvas.WriteText(0, 0, ThemeModule.PadRight(" XjTTY SQLite Backup  " + ThemeModule.kVersion, w), ThemeModule.TitleBar)
+		  canvas.WriteText(0, 1, ThemeModule.PadRight(" Browse Databases  " + Chr(&h00BB) + "  " + db.DatabaseFileName + "  " + Chr(&h00BB) + "  " + mTableName, w), ThemeModule.TitleBarBreadcrumb)
 
-		  Var mainH As Integer = h - 3
-		  Var leftW As Integer = 22
+		  // Main area height: minus title(2), info(1), hint(1)
+		  Var mainH As Integer = h - 4
+		  Var leftW As Integer = 50
 
-		  // Schema panel (left)
-		  canvas.DrawBox(0, 1, leftW, mainH, ThemeModule.Border, 0)
-		  canvas.WriteText(2, 1, " Columns ", ThemeModule.AccentBold)
+		  // Schema panel (left, fixed width)
+		  canvas.DrawBox(0, 2, leftW, mainH, ThemeModule.Border, 0)
+		  canvas.WriteText(2, 2, " Columns ", ThemeModule.AccentBold)
 
+		  Var colNameW As Integer = leftW / 2
+		  Var colTypeW As Integer = leftW - colNameW - 3
 		  Var schemaVisH As Integer = mainH - 2
 		  For i As Integer = 0 To mColumnNames.Count - 1
 		    If i >= schemaVisH Then Exit
-		    Var y As Integer = 2 + i
-		    Var nameStr As String = ThemeModule.Truncate(mColumnNames(i), 10)
-		    Var typeStr As String = ThemeModule.Truncate(mColumnTypes(i), 7)
+		    Var y As Integer = 3 + i
+		    Var nameStr As String = ThemeModule.Truncate(mColumnNames(i), colNameW - 1)
+		    Var typeStr As String = ThemeModule.Truncate(mColumnTypes(i), colTypeW)
 
 		    If i = mSchemaCursor Then
 		      canvas.FillRegion(1, y, leftW - 2, 1, " ", ThemeModule.Selected)
-		      canvas.WriteText(1, y, ThemeModule.PadRight(nameStr, leftW / 2), ThemeModule.Selected)
-		      canvas.WriteText(leftW / 2 + 1, y, typeStr, ThemeModule.Selected)
+		      canvas.WriteText(1, y, ThemeModule.PadRight(nameStr, colNameW), ThemeModule.Selected)
+		      canvas.WriteText(colNameW + 1, y, typeStr, ThemeModule.Selected)
 		    Else
-		      canvas.WriteText(1, y, ThemeModule.PadRight(nameStr, leftW / 2), ThemeModule.Normal)
-		      canvas.WriteText(leftW / 2 + 1, y, typeStr, ThemeModule.Muted)
+		      canvas.WriteText(1, y, ThemeModule.PadRight(nameStr, colNameW), ThemeModule.Normal)
+		      canvas.WriteText(colNameW + 1, y, typeStr, ThemeModule.Muted)
 		    End If
 		  Next
 
-		  // Rows panel (right)
+		  // Data panel (right, auto-fill remaining width)
 		  Var rpX As Integer = leftW
 		  Var rpW As Integer = w - leftW
 		  Var pageStr As String = "Page " + Str(mPage + 1) + "/" + Str(TotalPages)
-		  canvas.DrawBox(rpX, 1, rpW, mainH, ThemeModule.BorderFocused, 0)
-		  canvas.WriteText(rpX + 2, 1, " Data (" + pageStr + ") ", ThemeModule.AccentBold)
+		  canvas.DrawBox(rpX, 2, rpW, mainH, ThemeModule.BorderFocused, 0)
+		  canvas.WriteText(rpX + 2, 2, " Data (" + pageStr + ") ", ThemeModule.AccentBold)
 
 		  If mPageColumnNames.Count = 0 Then
-		    canvas.WriteText(rpX + 2, 3, "No data", ThemeModule.Muted)
+		    canvas.WriteText(rpX + 2, 4, "No data", ThemeModule.Muted)
 		  Else
 		    // Calculate column widths (equal split, min 6)
 		    Var numCols As Integer = mPageColumnNames.Count
@@ -140,7 +143,7 @@ Protected Class TableDataScreen
 		    If colW < 6 Then colW = 6
 
 		    // Header
-		    Var hdrY As Integer = 2
+		    Var hdrY As Integer = 3
 		    Var cx As Integer = rpX + 1
 		    For ci As Integer = 0 To numCols - 1
 		      If cx >= rpX + rpW - 1 Then Exit

@@ -53,33 +53,33 @@ Protected Class DatabaseBrowserScreen
 
 	#tag Method, Flags = &h0
 		Sub Render(canvas As XjCanvas, w As Integer, h As Integer)
-		  // Title bar
-		  canvas.FillRegion(0, 0, w, 1, " ", ThemeModule.TitleBar)
-		  Var title As String = " XjTTY SQLite Backup  " + Chr(&h00BB) + " Browse Databases"
-		  canvas.WriteText(0, 0, ThemeModule.PadRight(title, w), ThemeModule.TitleBar)
+		  // Title bar (2 rows)
+		  canvas.FillRegion(0, 0, w, 2, " ", ThemeModule.TitleBar)
+		  canvas.WriteText(0, 0, ThemeModule.PadRight(" XjTTY SQLite Backup  " + ThemeModule.kVersion, w), ThemeModule.TitleBar)
+		  canvas.WriteText(0, 1, ThemeModule.PadRight(" Browse Databases", w), ThemeModule.TitleBarBreadcrumb)
 
-		  // Main area height
-		  Var mainH As Integer = h - 3  // minus title, info, hint
+		  // Main area height: minus title(2), info(1), hint(1)
+		  Var mainH As Integer = h - 4
 
-		  // Left panel (full width on browser screen)
+		  // Left panel
 		  Var panelW As Integer = 30
 		  If panelW > w - 2 Then panelW = w - 2
 
-		  canvas.DrawBox(0, 1, panelW, mainH, ThemeModule.Border, 0)
-		  canvas.WriteText(2, 1, " Databases ", ThemeModule.AccentBold)
+		  canvas.DrawBox(0, 2, panelW, mainH, ThemeModule.Border, 0)
+		  canvas.WriteText(2, 2, " Databases ", ThemeModule.AccentBold)
 
 		  // File list
 		  Var visibleRows As Integer = mainH - 2
 		  If mFiles.Count = 0 Then
-		    canvas.WriteText(2, 3, "No .sqlite files found", ThemeModule.Muted)
-		    canvas.WriteText(2, 4, "in db/ folder", ThemeModule.Muted)
+		    canvas.WriteText(2, 4, "No .sqlite files found", ThemeModule.Muted)
+		    canvas.WriteText(2, 5, "in db/ folder", ThemeModule.Muted)
 		  Else
 		    For i As Integer = 0 To mFiles.Count - 1
 		      Var displayRow As Integer = i - mScrollOffset
 		      If displayRow < 0 Then Continue
 		      If displayRow >= visibleRows Then Exit
 
-		      Var y As Integer = 2 + displayRow
+		      Var y As Integer = 3 + displayRow
 		      Var name As String = ThemeModule.Truncate(mFiles(i), panelW - 4)
 
 		      If i = mCursor Then
@@ -94,8 +94,8 @@ Protected Class DatabaseBrowserScreen
 		  // Right panel: instructions
 		  Var rpX As Integer = panelW
 		  Var rpW As Integer = w - panelW
-		  canvas.DrawBox(rpX, 1, rpW, mainH, ThemeModule.Border, 0)
-		  canvas.WriteText(rpX + 2, 1, " Welcome ", ThemeModule.AccentBold)
+		  canvas.DrawBox(rpX, 2, rpW, mainH, ThemeModule.Border, 0)
+		  canvas.WriteText(rpX + 2, 2, " Welcome ", ThemeModule.AccentBold)
 
 		  Var infoLines() As String
 		  infoLines.Add("XjTTY SQLite Backup")
@@ -112,9 +112,9 @@ Protected Class DatabaseBrowserScreen
 
 		  Var maxInfoW As Integer = rpW - 4
 		  For i As Integer = 0 To infoLines.Count - 1
-		    If 2 + i >= mainH - 1 Then Exit
+		    If 3 + i >= mainH Then Exit
 		    Var line As String = ThemeModule.Truncate(infoLines(i), maxInfoW)
-		    canvas.WriteText(rpX + 2, 2 + i, line, ThemeModule.Normal)
+		    canvas.WriteText(rpX + 2, 3 + i, line, ThemeModule.Normal)
 		  Next
 
 		  // Info bar
