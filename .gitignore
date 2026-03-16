@@ -33,3 +33,11 @@ node_modules/
 
 # Build outputs
 developer-guide/dist/
+
+CHANGELOG.md
+CLAUDE.md
+DEVELOPMENT_PLAN.md
+PROPOSAL.md
+xojol.sh
+xojo_controller.applescript
+analyze.sh
